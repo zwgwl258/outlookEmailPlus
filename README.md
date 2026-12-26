@@ -3,7 +3,7 @@
 在全新服务器的 root 终端执行以下一行。仅用 Git、Python venv、Gunicorn、SQLite 和本机服务管理器，不安装或调用容器引擎。直接使用经典 HTML / JS 界面，不安装 Node.js 或 npm，不编译前端。仅安装预构建 Python wheel，若平台无可用包则停止。
 
 ```sh
-(set -e; v=c4bf2c7ac5efdd458cb10706d23c8c8aa4daac05; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "c4f07df672bd27a25b5587bf0f57c6763138da6188d80dca1a9dbb5d3cd36aa3  $f" | sha256sum -c - && sh "$f" "$v")
+(set -e; v=c4bf2c7ac5efdd458cb10706d23c8c8aa4daac05; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "753e61bc676eedb9d5784cd34f98f0ac1c3221344170bb807ea0fdfcb5daa836  $f" | sha256sum -c - && sh "$f" "$v")
 ```
 
 - 支持分支（非逐版本实测）：Ubuntu 22.04+、Debian 12+，以及软件源提供 Python 3.10+ 或 python3.11 的 Rocky、AlmaLinux、CentOS Stream、RHEL、Fedora、阿里云 Linux、TencentOS、Amazon Linux。需 systemd、glibc 2.28+。Alpine 需 OpenRC、community。
