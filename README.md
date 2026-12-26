@@ -1,25 +1,20 @@
-## Linux 一键部署（Git + Docker）
+## Linux 原生一键安装
 
-在服务器 root 终端复制下方一行。需要 sh、curl 或 wget、sha256sum、CA 证书及外网。脚本校验后用 Git 拉取同一固定提交，构建本分支源码，不使用上游应用镜像。
+在全新服务器的 root 终端执行以下一行。仅用 Git、Python venv、Gunicorn、SQLite 和本机服务管理器，不安装或调用容器引擎。Node 仅用于构建前端。
 
 ```sh
-(set -e; v=226b6449a258e9f7f7f9b03e929e05b7a280f785; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "f5d56148290ad9036dbc6fc7393b0b7510ab0454f064b23463380f715e2eeefd  $f" | sha256sum -c - && sh "$f" "$v")
+(set -e; v=1824f241a371e6e56099833d14fda0847ca79240; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "7d0ac3cf7a19d4d9ee306b4061d63229a20da714d7493d19005c2d80887db1af  $f" | sha256sum -c - && sh "$f" "$v")
 ```
 
-支持 x86_64、aarch64。以下是安装分支，非逐版本实机认证：
+- 支持分支（非逐版本实测）：Ubuntu 22.04+、Debian 12+，以及软件源提供 Python 3.10+ 或 python3.11 的 Rocky、AlmaLinux、CentOS Stream、RHEL、Fedora、阿里云 Linux、TencentOS、Amazon Linux。需 systemd、glibc 2.28+。Alpine 需 OpenRC、community、Node 22+。
+- 架构：x86_64 / aarch64。需 curl 或 wget、sha256sum、有效 CA 证书，以及 GitHub、系统软件源、nodejs.org、npm 和 PyPI 网络访问。构建时请留足内存及磁盘。
+- 仅监听 127.0.0.1:5001。在电脑执行 `ssh -N -L 5001:127.0.0.1:5001 用户名@服务器地址`，再打开 http://127.0.0.1:5001 。
+- 初始密码：`grep '^LOGIN_PASSWORD=' /opt/outlook-email-plus/.env`。改密后以后台设置为准。
+- 服务：`systemctl status outlook-plus`、`systemctl restart outlook-plus`、`journalctl -u outlook-plus -n 100`。Alpine 使用 `rc-service outlook-plus status` 和 `rc-service outlook-plus restart`，错误日志在 /var/log/outlook-plus.log。
+- 更新：先停服备份 /opt/outlook-email-plus 下的 .env 和 data（含插件），再执行新版本命令。每次构建独立 releases 目录，current 指向当前版本；启动失败尝试切回上一版代码，不回退数据库。二开可在 Git 仓库运行 `sh install.sh`，只构建已提交的 HEAD。
+- 旧版部署不会自动迁移或卸载。检测到同路径旧数据会停止；请先单独备份、停服并规划迁移，不要让两个实例同时写同一数据库。
 
-- Ubuntu / Debian：APT 安装 docker.io。
-- Rocky Linux / AlmaLinux / CentOS Stream / RHEL / Fedora：DNF 或 YUM，使用 Docker CE 仓库。需要仍受支持的发行版及可用的软件源。
-- 阿里云 Linux、TencentOS、Amazon Linux：依赖系统仓库提供 docker 包。
-- Alpine：需要 community 仓库和 OpenRC；其他上述系统默认使用 systemd。
-- 已装 Docker 时请先启动本地服务；不替换已有插件。缺少插件时下载并校验官方 Compose 和 Buildx。需能访问 GitHub、镜像仓库、npm 和 Python 依赖源。未在全部系统实机验证。
-
-- 默认仅监听服务器 127.0.0.1:5001。电脑运行 `ssh -N -L 5001:127.0.0.1:5001 用户名@服务器地址` 后打开 http://127.0.0.1:5001 。
-- 初始密码：服务器执行 `grep '^LOGIN_PASSWORD=' /opt/outlook-email-plus/.env`。改密后以后台密码为准。
-- 查看日志：`docker logs --tail 100 outlook-plus-app-1`。重复运行保留配置和数据。更新前停服备份整个 /opt/outlook-email-plus（含 .env），不要丢失密钥。
-- 二开：在干净的 Git 工作树中运行 `sh install.sh` 构建当前源码。不要混用下文原版镜像更新方式。
-
-基于 ZeroPointSix/outlookEmailPlus，以下保留上游说明。
+基于 ZeroPointSix/outlookEmailPlus。以下保留上游功能介绍。
 
 # Outlook Email Plus
 
@@ -77,7 +72,6 @@ OutlookMail Plus 是一款面向个人与团队的注册邮箱管理器。
 | **v1.17.0** | 2026-04 | 🪝 **Webhook 通知通道**：全局单 URL 配置，与 Email/Telegram 并存；X-API-Key 随机生成快捷入口 |
 | **v1.16.0** | 2026-04 | 🔑 OAuth Token 工具升级：新增"获取授权链接"模式，稳定支持跨环境授权 |
 | **v1.15.0** | 2026-04 | 🤖 **AI 验证码增强**：系统级 AI fallback（双低置信才触发），固定 JSON 契约；**邮箱别名**（`+tag`）自动识别与回溯 |
-| **v1.13.0** | 2026-04 | ⚡ **一键热更新**：Watchtower（推荐）和 Docker API 双模式，自动检测新版本弹出提示 |
 | **v1.11.0** | 2026-04 | 🏊 **邮箱池项目隔离**（`project_key`）；CF Worker 多域 + Admin Key 加密；前端账号列表分页；统一轮询引擎 |
 | **v1.9.0** | 2026-03 | 🌐 **双语界面**（中/英）；统一通知分发（Email + Telegram）；演示站点登录密码保护 |
 
@@ -106,14 +100,6 @@ OutlookMail Plus 是一款面向个人与团队的注册邮箱管理器。
 - 支持 Graph / IMAP Scope 预设、错误引导、JWT audience/scope 诊断；前端默认推荐 **Graph 邮件预设**（后端环境变量 fallback 保持 IMAP 兼容 Scope）
 - 页面内置 Azure 应用注册快速指引折叠卡片（5 步）与教程入口：<https://real-caption-6d1.notion.site/OutlooKMailplus-token-344463aed7e680099380dc324ecdf1c9?source=copy_link>
 - 支持一键写入已有 Outlook 账号或创建新账号，写入前自动验证 refresh token，并拒绝不兼容配置
-
-### v1.13.0 — 一键更新
-
-- 支持两种更新方式：Watchtower（推荐）和 Docker API 自更新（高级）
-- 自动检测 GitHub 最新版本，界面弹出更新提示
-- 完整的部署信息检测：镜像标签、本地构建、Watchtower 连通性等
-- Watchtower 已是最新版本智能检测（基于 Watchtower 同步行为）
-- Docker API 模式 digest 预检查，相同版本不触发无效更新
 
 ### v1.11.0 — 邮箱池 & 前端增强
 
@@ -152,114 +138,6 @@ web_outlook_app.py    兼容入口
 ```
 
 ## 快速开始
-
-### Docker 部署
-
-**两种前端模式**：镜像默认是「新前端」（Ant Design Pro SPA，从 v2.9.10 起为默认）。如需旧前端界面（更轻量、无 Node 构建），使用 `-legacy` 镜像：
-
-| 模式 | GHCR | Docker Hub |
-|------|------|------------|
-| 新前端（默认） | `ghcr.io/zeropointsix/outlook-email-plus:v2.9.10` | `guangshanshui/outlook-email-plus:v2.9.10` |
-| 旧前端 legacy | `ghcr.io/zeropointsix/outlook-email-plus-legacy:v2.9.10-legacy` | `guangshanshui/outlook-email-plus-legacy:v2.9.10-legacy` |
-
-对应 `latest` / `latest-legacy` 标签分别跟随 main 分支自动更新；新前端回滚旧界面时，把 `IMAGE_TAG` 切到 `v2.9.10-legacy`（或更低版本即可）。两种镜像共用同一后端 API 与数据库。
-
-**方式一：docker run（快速体验）**
-
-```bash
-docker run -d \
-  --name outlook-email-plus \
-  -p 5000:5000 \
-  -v $(pwd)/data:/app/data \
-  -e SECRET_KEY=your-secret-key-here \
-  -e LOGIN_PASSWORD=your-login-password \
-  -e ALLOW_LOGIN_PASSWORD_CHANGE=false \
-  guangshanshui/outlook-email-plus:latest
-```
-
-**方式二：docker-compose（推荐，含一键更新）**
-
-保存以下内容为 `docker-compose.yml`，然后运行 `docker-compose up -d`：
-
-```yaml
-services:
-  app:
-    image: ghcr.io/zeropointsix/outlook-email-plus:latest   # 推荐（国内网络稳定）
-    # image: guangshanshui/outlook-email-plus:latest         # Docker Hub 备选
-    container_name: outlook-email-plus
-    restart: unless-stopped
-    ports:
-      - "5001:5000"           # 可改为 5000:5000 或其他端口
-    env_file:
-      - .env
-    environment:
-      SECRET_KEY: "${SECRET_KEY:?请在 .env 中设置 SECRET_KEY}"
-      # 一键更新 Token：留空即可直接使用内置默认值；生产环境建议设为随机强密码
-      WATCHTOWER_HTTP_API_TOKEN: "${WATCHTOWER_HTTP_API_TOKEN:-outlook-mail-plus-watchtower-default}"
-      # Docker API 自更新（可选，高级功能）
-      # ⚠️ 启用后容器可通过 Docker API 控制宿主机其他容器，存在安全风险
-      # DOCKER_SELF_UPDATE_ALLOW: "false"
-    volumes:
-      - ./data:/app/data
-      # Docker socket 挂载（可选，仅用于 Docker API 自更新功能）
-      # ⚠️ 挂载 docker.sock 会授予容器完全的 Docker API 访问权限，请谨慎使用
-      # - /var/run/docker.sock:/var/run/docker.sock
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-    networks:
-      - outlook-net
-
-  watchtower:
-    image: containrrr/watchtower:1.7.1
-    container_name: watchtower
-    restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      # 与上方 app 服务保持一致；留空时两边同步使用内置默认值，无需手动对齐
-      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:-outlook-mail-plus-watchtower-default}
-      - WATCHTOWER_HTTP_API_UPDATE=true
-      - WATCHTOWER_CLEANUP=true
-      - WATCHTOWER_HTTP_API_PERIODIC_POLLS=false
-    command: --http-api-update --label-enable
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    networks:
-      - outlook-net
-
-networks:
-  outlook-net:
-    driver: bridge
-```
-
-说明：
-
-- 建议始终挂载 `data/`，避免数据库与运行数据丢失
-- `SECRET_KEY` 必须稳定且足够强，建议随机64位：`python -c "import secrets; print(secrets.token_hex(32))"`
-- `WATCHTOWER_HTTP_API_TOKEN` **可留空**，留空时 app 和 watchtower 自动使用同一内置默认值，部署后一键更新即可使用
-- 配置好后，当有新版本时系统界面会自动弹出更新提示，点击"立即更新"即可完成升级
-- 一键更新功能**仅在 docker-compose 部署方式下有效**；`docker run` 单容器模式不支持
-
-**更新方式**：默认使用 Watchtower（推荐）。如需使用 Docker API 自更新（无需 Watchtower），需在 `docker-compose.yml` 中：
-1. 取消 `DOCKER_SELF_UPDATE_ALLOW` 注释并设为 `"true"`
-2. 取消 docker.sock 挂载注释
-3. 在设置页选择"更新方式"为"Docker API"
-4. ⚠️ 请充分了解安全风险后再启用
-
-> ⚠️ **常见问题**：如果 Watchtower 容器日志中出现 `client version 1.25 is too old. Minimum supported API version is 1.44` 错误，说明你本地缓存了旧版 Watchtower 镜像（内嵌的 Docker 客户端 API 版本过旧）。解决方法：
-> ```bash
-> docker compose pull watchtower    # 拉取最新镜像
-> docker compose up -d watchtower   # 重建容器
-> ```
-> 本项目 `docker-compose.yml` 已固定 Watchtower 版本为 `1.7.1`，可避免此类问题。
-
-#### ClawCloud / 反向代理部署注意事项
-
-- 健康检查请显式使用 `GET /healthz`，不要依赖 `/`、`/login` 或 302 跳转链路；本项目首页 `/` 受登录保护，会重定向到 `/login`
-- `no healthy upstream` 表示反向代理当前没有健康后端，不等于应用一定是“代码崩溃”；更新后若持续出现，优先查看**新容器启动日志**与平台事件
-- 若平台事件出现 `Stopping container`、`FailedKillPod`、`KillPodSandbox DeadlineExceeded`，说明故障至少包含平台侧 Pod 停止/回收异常，不能只根据应用日志下结论
-- 本项目默认使用 SQLite + 持久卷，更新时建议保持**单实例**；若新旧实例短时并发访问同一数据库文件，启动阶段的迁移或文件锁等待可能导致健康检查超时
-- `TEMP_EMAIL_UPSTREAM_READ_FAILED` 与 `no healthy upstream` 需要分开理解：前者是临时邮箱上游读取失败，后者是入口层前面没有健康应用实例
 
 ### 本地运行
 
@@ -309,19 +187,6 @@ python -m unittest discover -s tests -v
   Cloudflare Temp Email Worker 地址
 - `CF_WORKER_ADMIN_KEY`（设置页对应 `cf_worker_admin_key`）
   Cloudflare Worker Admin 密码；建议仅通过设置页保存，系统会加密存储
-
-### 一键更新相关
-
-- `WATCHTOWER_HTTP_API_TOKEN`
-  Watchtower API 鉴权令牌。**可留空**，留空时 app 和 watchtower 两边自动使用同一内置默认值，开箱即用；生产环境建议设置随机强密码
-- `WATCHTOWER_API_URL`
-  Watchtower API 地址，默认 `http://watchtower:8080`（Docker 内部网络，通常无需修改）
-- `DOCKER_SELF_UPDATE_ALLOW`
-  是否启用 Docker API 自更新功能，默认 `false`。⚠️ 启用后容器可访问 Docker API，存在安全风险
-- `DOCKER_IMAGE`
-  当前容器镜像名（可选，用于部署信息检测）
-
-> **安全提示**：Docker API 自更新需要挂载 `/var/run/docker.sock`，这会授予容器完全的 Docker API 访问权限。生产环境建议使用 Watchtower 方式。
 
 ## 通知能力说明
 

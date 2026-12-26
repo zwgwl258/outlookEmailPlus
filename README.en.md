@@ -1,3 +1,5 @@
+**Native Linux deployment:** [Use the one-line installer in README.md](./README.md). This branch uses Gunicorn and systemd or OpenRC.
+
 # Outlook Email Plus
 
 [中文 README](./README.md) · [Release Playbook](./RELEASE.md)
@@ -50,7 +52,6 @@ Current stable version: `v2.9.10`
 | **v1.17.0** | 2026-04 | 🪝 **Webhook notification channel**: single global URL, co-exists with Email/Telegram; one-click random X-API-Key generation |
 | **v1.16.0** | 2026-04 | 🔑 OAuth Token tool upgrade: new "Get Authorization Link" mode for stable cross-environment auth |
 | **v1.15.0** | 2026-04 | 🤖 **AI verification-code enhancement**: system-level AI fallback (only when both confidence scores are low), fixed JSON contract; **email alias** (`+tag`) auto-normalization |
-| **v1.13.0** | 2026-04 | ⚡ **One-click hot-update**: Watchtower (recommended) and Docker API dual modes, auto-detect new version with in-app banner |
 | **v1.11.0** | 2026-04 | 🏊 **Mail pool project isolation** (`project_key`); CF Worker multi-domain + Admin Key encryption; frontend account list pagination; unified poll engine |
 | **v1.9.0** | 2026-03 | 🌐 **Bilingual UI** (Chinese/English); unified notification dispatch (Email + Telegram); demo-site password lock |
 
@@ -78,14 +79,6 @@ The `browser-extension/` directory contains a Chrome/Edge Manifest V3 extension.
 - Supports Graph / IMAP scope presets, error guidance, and JWT audience/scope diagnostics; the frontend now recommends the **Graph mail preset** by default (backend env fallback remains IMAP-compatible)
 - Built-in Azure quick-start guide card (5 steps) and tutorial link: <https://real-caption-6d1.notion.site/OutlooKMailplus-token-344463aed7e680099380dc324ecdf1c9?source=copy_link>
 - Supports writing refresh tokens into existing Outlook accounts or creating new accounts after validation, while rejecting incompatible configurations
-
-### v1.13.0 — One-Click Update
-
-- Two update methods: Watchtower (recommended) and Docker API self-update (advanced)
-- Automatic GitHub release detection with in-app update banner
-- Full deployment info detection: image tag, local build, Watchtower connectivity, etc.
-- Watchtower "already latest" smart detection (based on Watchtower synchronous behavior)
-- Docker API digest pre-check — skips update when already on latest version
 
 ### v1.11.0 — Mail Pool & Frontend Enhancements
 
@@ -124,114 +117,6 @@ web_outlook_app.py    Backward-compatible entrypoint
 ```
 
 ## Quick Start
-
-### Docker Deployment
-
-**Two frontend modes**: the default image ships the *new frontend* (Ant Design Pro SPA, default since v2.9.10). To use the *legacy frontend* (lighter, no Node build step), use the `-legacy` image:
-
-| Mode | GHCR | Docker Hub |
-|------|------|------------|
-| New frontend (default) | `ghcr.io/zeropointsix/outlook-email-plus:v2.9.10` | `guangshanshui/outlook-email-plus:v2.9.10` |
-| Legacy frontend | `ghcr.io/zeropointsix/outlook-email-plus-legacy:v2.9.10-legacy` | `guangshanshui/outlook-email-plus-legacy:v2.9.10-legacy` |
-
-`latest` / `latest-legacy` tags track the main branch. To roll back to the legacy UI, set `IMAGE_TAG` to `v2.9.10-legacy`. Both images share the same backend API and database.
-
-**Option 1: docker run (quick start)**
-
-```bash
-docker run -d \
-  --name outlook-email-plus \
-  -p 5000:5000 \
-  -v $(pwd)/data:/app/data \
-  -e SECRET_KEY=your-secret-key-here \
-  -e LOGIN_PASSWORD=your-login-password \
-  -e ALLOW_LOGIN_PASSWORD_CHANGE=false \
-  guangshanshui/outlook-email-plus:latest
-```
-
-**Option 2: docker-compose (recommended, includes one-click update)**
-
-Save the following as `docker-compose.yml`, then run `docker-compose up -d`:
-
-```yaml
-services:
-  app:
-    image: ghcr.io/zeropointsix/outlook-email-plus:latest   # Recommended (more stable in some regions)
-    # image: guangshanshui/outlook-email-plus:latest         # Docker Hub alternative
-    container_name: outlook-email-plus
-    restart: unless-stopped
-    ports:
-      - "5001:5000"           # Change to 5000:5000 or any other port
-    env_file:
-      - .env
-    environment:
-      SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in .env}"
-      # One-click update token: leave empty to use the built-in default;
-      # for production, set a random strong password
-      WATCHTOWER_HTTP_API_TOKEN: "${WATCHTOWER_HTTP_API_TOKEN:-outlook-mail-plus-watchtower-default}"
-      # Docker API self-update (optional, advanced)
-      # ⚠️ Enabling this allows the container to control other containers via Docker API
-      # DOCKER_SELF_UPDATE_ALLOW: "false"
-    volumes:
-      - ./data:/app/data
-      # Docker socket mount (optional, only for Docker API self-update)
-      # ⚠️ Mounting docker.sock grants the container full Docker API access
-      # - /var/run/docker.sock:/var/run/docker.sock
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-    networks:
-      - outlook-net
-
-  watchtower:
-    image: containrrr/watchtower:1.7.1
-    container_name: watchtower
-    restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:-outlook-mail-plus-watchtower-default}
-      - WATCHTOWER_HTTP_API_UPDATE=true
-      - WATCHTOWER_CLEANUP=true
-      - WATCHTOWER_HTTP_API_PERIODIC_POLLS=false
-    command: --http-api-update --label-enable
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    networks:
-      - outlook-net
-
-networks:
-  outlook-net:
-    driver: bridge
-```
-
-Notes:
-
-- Always mount `data/` to avoid losing the database and runtime data
-- `SECRET_KEY` must stay stable and strong; generate a random 64-char value: `python -c "import secrets; print(secrets.token_hex(32))"`
-- `WATCHTOWER_HTTP_API_TOKEN` **can be left empty** — both app and watchtower will automatically use the same built-in default, making one-click update work out of the box; for production, use a random strong password
-- Once configured, the UI will show an update banner when a new version is detected; click "Update Now" to upgrade
-- One-click update **only works with docker-compose deployment**; `docker run` single-container mode is not supported
-
-**Update Methods**: Watchtower is the default (recommended). To use Docker API self-update (no Watchtower required), you need to:
-1. Uncomment `DOCKER_SELF_UPDATE_ALLOW` and set it to `"true"`
-2. Uncomment the docker.sock volume mount
-3. Switch "Update Method" to "Docker API" in Settings
-4. ⚠️ Please fully understand the security implications before enabling
-
-> ⚠️ **Troubleshooting**: If you see `client version 1.25 is too old. Minimum supported API version is 1.44` in Watchtower logs, your local Watchtower image cache is stale (the embedded Docker client API is too old). Fix:
-> ```bash
-> docker compose pull watchtower    # Pull the latest image
-> docker compose up -d watchtower   # Recreate the container
-> ```
-> The `docker-compose.yml` in this repo has pinned Watchtower to `1.7.1` to prevent this issue.
-
-#### ClawCloud / Reverse Proxy Deployment Notes
-
-- Point health checks explicitly to `GET /healthz`. Do not rely on `/`, `/login`, or a 302 redirect chain; in this project, `/` is login-protected and redirects to `/login`
-- `no healthy upstream` means the reverse proxy currently has no healthy backend. It does **not** automatically mean the app code crashed; after an update, check the **new container startup logs** and platform events first
-- If platform events show `Stopping container`, `FailedKillPod`, or `KillPodSandbox DeadlineExceeded`, the incident includes a platform-side Pod stop/reclaim problem and should not be diagnosed from app logs alone
-- This project uses SQLite with a persistent volume by default. During updates, keep it as a **single-instance** deployment; if old and new instances touch the same database file briefly, startup migrations or file-lock waits may cause health-check timeouts
-- Treat `TEMP_EMAIL_UPSTREAM_READ_FAILED` separately from `no healthy upstream`: the former is a temp-mail upstream read failure, while the latter means the ingress layer has no healthy app instance behind it
 
 ### Local Run
 
@@ -277,19 +162,6 @@ python -m unittest discover -s tests -v
   GPTMail service URL
 - `GPTMAIL_API_KEY`
   GPTMail API key for temp-mail capabilities
-
-### One-Click Update
-
-- `WATCHTOWER_HTTP_API_TOKEN`
-  Watchtower API auth token. **Can be left empty** — both app and watchtower automatically use the same built-in default, making it work out of the box; for production, use a random strong password
-- `WATCHTOWER_API_URL`
-  Watchtower API address, default `http://watchtower:8080` (Docker internal network, usually no need to change)
-- `DOCKER_SELF_UPDATE_ALLOW`
-  Whether to enable Docker API self-update, default `false`. ⚠️ Grants container Docker API access when enabled
-- `DOCKER_IMAGE`
-  Current container image name (optional, for deployment info detection)
-
-> **Security Note**: Docker API self-update requires mounting `/var/run/docker.sock`, which grants full Docker API access to the container. For production environments, Watchtower is recommended.
 
 ## Notification Channels
 
