@@ -6,6 +6,6 @@ services:
       - "127.0.0.1:5001:5000"
     env_file: /opt/outlook-email-plus/.env
     volumes:
-      - /opt/outlook-email-plus/data:/app/data
-      - /opt/outlook-email-plus/runtime:/app/.runtime
-      - /opt/outlook-email-plus/plugins:/app/plugins
+      - /opt/outlook-email-plus/data:/app/data:Z
+      - /opt/outlook-email-plus/runtime:/app/.runtime:Z
+      - /opt/outlook-email-plus/plugins:/app/plugins:Z
