@@ -3,7 +3,7 @@
 在全新服务器的 root 终端执行以下一行。仅用 Git、Python venv、Gunicorn、SQLite 和本机服务管理器，不安装或调用容器引擎。Node 仅用于构建前端。
 
 ```sh
-(set -e; v=1824f241a371e6e56099833d14fda0847ca79240; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "7d0ac3cf7a19d4d9ee306b4061d63229a20da714d7493d19005c2d80887db1af  $f" | sha256sum -c - && sh "$f" "$v")
+(set -e; v=453badbd39f1c68a0a8380f618039f59b4f78b36; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "43301298f003d12a85c796ae25d069c843725b9692f1b0ab4bb0f28bc892eb6b  $f" | sha256sum -c - && sh "$f" "$v")
 ```
 
 - 支持分支（非逐版本实测）：Ubuntu 22.04+、Debian 12+，以及软件源提供 Python 3.10+ 或 python3.11 的 Rocky、AlmaLinux、CentOS Stream、RHEL、Fedora、阿里云 Linux、TencentOS、Amazon Linux。需 systemd、glibc 2.28+。Alpine 需 OpenRC、community、Node 22+。
