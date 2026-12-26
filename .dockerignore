@@ -63,3 +63,7 @@ cf-deploy/
 .github/
 .opencode/
 exeample/
+
+.env
+.env.*
+.runtime/

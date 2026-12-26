@@ -13,13 +13,13 @@ if ! docker compose version >/dev/null 2>&1; then
   command -v apt-get >/dev/null || { echo "请先安装 Compose v2"; exit 1; }
   apt-get update
   for pkg in docker-compose-v2 docker-compose-plugin docker-compose; do
-    if apt-cache show "$pkg" 2>/dev/null | grep '^Version: .*2\.' >/dev/null; then
+    if apt-cache show "$pkg" 2>/dev/null | grep '^Version: [2-9]\.' >/dev/null; then
       apt-get install -y "$pkg"
       break
     fi
   done
 fi
-docker compose up --help | grep -q -- '--wait ' || { echo "需要支持 --wait 的 Docker Compose v2"; exit 1; }
+docker compose up --help | grep -- '--wait ' >/dev/null || { echo "需要支持 --wait 的 Docker Compose v2"; exit 1; }
 docker info >/dev/null
 umask 077
 mkdir -p "$state"
