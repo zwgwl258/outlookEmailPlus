@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+description="Outlook Email Plus"
+supervisor=supervise-daemon
+directory=/opt/outlook-email-plus/current
+command="$directory/venv/bin/gunicorn"
+command_args="--bind 127.0.0.1:5001 --workers 1 --threads 8 --timeout 120 web_outlook_app:app"
+command_user=outlook-plus:outlook-plus
+respawn_delay=5
+error_log=/var/log/outlook-plus.log
+export SPA_ENABLED=true
+export PYTHONDONTWRITEBYTECODE=1
+export DATABASE_PATH=/opt/outlook-email-plus/data/outlook_accounts.db
+
+depend() {
+    need net
+}

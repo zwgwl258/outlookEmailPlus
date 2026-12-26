@@ -1,0 +1,20 @@
+[Unit]
+Description=Outlook Email Plus
+After=network.target
+
+[Service]
+User=outlook-plus
+Group=outlook-plus
+WorkingDirectory=/opt/outlook-email-plus/current
+Environment=SPA_ENABLED=true
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=DATABASE_PATH=/opt/outlook-email-plus/data/outlook_accounts.db
+ExecStart=/opt/outlook-email-plus/current/venv/bin/gunicorn --bind 127.0.0.1:5001 --workers 1 --threads 8 --timeout 120 web_outlook_app:app
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
