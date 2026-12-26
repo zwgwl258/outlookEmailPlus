@@ -1,17 +1,17 @@
 ## Linux 原生一键安装
 
-在全新服务器的 root 终端执行以下一行。仅用 Git、Python venv、Gunicorn、SQLite 和本机服务管理器，不安装或调用容器引擎。Node 仅用于构建前端。
+在全新服务器的 root 终端执行以下一行。仅用 Git、Python venv、Gunicorn、SQLite 和本机服务管理器，不安装或调用容器引擎。直接使用经典 HTML / JS 界面，不安装 Node.js 或 npm，不编译前端。仅安装预构建 Python wheel，若平台无可用包则停止。
 
 ```sh
-(set -e; v=453badbd39f1c68a0a8380f618039f59b4f78b36; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "43301298f003d12a85c796ae25d069c843725b9692f1b0ab4bb0f28bc892eb6b  $f" | sha256sum -c - && sh "$f" "$v")
+(set -e; v=56f617231ce3e52481bbc7c4aa5a6164809444fe; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "f0cab6cec5411529f4dfd404db9bd450537658fca4f8ae0508ccf3408e05adcf  $f" | sha256sum -c - && sh "$f" "$v")
 ```
 
-- 支持分支（非逐版本实测）：Ubuntu 22.04+、Debian 12+，以及软件源提供 Python 3.10+ 或 python3.11 的 Rocky、AlmaLinux、CentOS Stream、RHEL、Fedora、阿里云 Linux、TencentOS、Amazon Linux。需 systemd、glibc 2.28+。Alpine 需 OpenRC、community、Node 22+。
-- 架构：x86_64 / aarch64。需 curl 或 wget、sha256sum、有效 CA 证书，以及 GitHub、系统软件源、nodejs.org、npm 和 PyPI 网络访问。构建时请留足内存及磁盘。
+- 支持分支（非逐版本实测）：Ubuntu 22.04+、Debian 12+，以及软件源提供 Python 3.10+ 或 python3.11 的 Rocky、AlmaLinux、CentOS Stream、RHEL、Fedora、阿里云 Linux、TencentOS、Amazon Linux。需 systemd、glibc 2.28+。Alpine 需 OpenRC、community。
+- 架构：x86_64 / aarch64。需 curl 或 wget、sha256sum、有效 CA 证书，以及 GitHub、系统软件源 和 PyPI 网络访问。
 - 仅监听 127.0.0.1:5001。在电脑执行 `ssh -N -L 5001:127.0.0.1:5001 用户名@服务器地址`，再打开 http://127.0.0.1:5001 。
 - 初始密码：`grep '^LOGIN_PASSWORD=' /opt/outlook-email-plus/.env`。改密后以后台设置为准。
 - 服务：`systemctl status outlook-plus`、`systemctl restart outlook-plus`、`journalctl -u outlook-plus -n 100`。Alpine 使用 `rc-service outlook-plus status` 和 `rc-service outlook-plus restart`，错误日志在 /var/log/outlook-plus.log。
-- 更新：先停服备份 /opt/outlook-email-plus 下的 .env 和 data（含插件），再执行新版本命令。每次构建独立 releases 目录，current 指向当前版本；启动失败尝试切回上一版代码，不回退数据库。二开可在 Git 仓库运行 `sh install.sh`，只构建已提交的 HEAD。
+- 更新：先停服备份 /opt/outlook-email-plus 下的 .env 和 data（含插件），再执行新版本命令。每次使用独立 releases 目录，current 指向当前版本；启动失败尝试切回上一版代码，不回退数据库。二开可在 Git 仓库运行 `sh install.sh`，仅部署已提交的 HEAD。
 - 旧版部署不会自动迁移或卸载。检测到同路径旧数据会停止；请先单独备份、停服并规划迁移，不要让两个实例同时写同一数据库。
 
 基于 ZeroPointSix/outlookEmailPlus。以下保留上游功能介绍。
