@@ -10,8 +10,7 @@ if [ -d "$base/data" ] && [ ! -d "$base/releases" ]; then
   die "检测到旧部署。为防止两个服务共用数据库，请先停服、备份并迁移；未修改原数据。"
 fi
 case "$(uname -m)" in
-  x86_64) cpu=x64; digest=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2 ;;
-  aarch64) cpu=arm64; digest=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152 ;;
+  x86_64|aarch64) ;;
   *) die "仅支持 x86_64 / aarch64" ;;
 esac
 if [ "$ID" != alpine ]; then
@@ -22,17 +21,17 @@ py=python3
 case "$ID" in
   ubuntu|debian)
     apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates wget tar xz-utils python3 python3-venv libstdc++6 ;;
+    DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates wget tar python3 python3-venv ;;
   rocky|almalinux|centos|rhel|fedora|alinux|tencentos|amzn)
     pm=dnf; command -v dnf >/dev/null || pm=yum
-    "$pm" install -y git ca-certificates wget tar xz python3 python3-pip libstdc++ shadow-utils
+    "$pm" install -y git ca-certificates wget tar python3 python3-pip shadow-utils
     if ! python3 -c 'import sys;sys.exit(sys.version_info < (3,10))'; then
       "$pm" install -y python3.11 python3.11-pip
       py=python3.11
     fi ;;
   alpine)
     command -v rc-service >/dev/null || die "需要 OpenRC"
-    apk add --no-cache git wget ca-certificates python3 py3-pip py3-virtualenv nodejs npm ;;
+    apk add --no-cache git wget ca-certificates python3 py3-pip py3-virtualenv ;;
   *) die "尚未适配 $ID" ;;
 esac
 "$py" -c 'import sys;sys.exit(sys.version_info < (3,10))' || die "需要 Python 3.10+"
@@ -48,33 +47,24 @@ if ! id "$service" >/dev/null 2>&1; then
 fi
 release=$(mktemp -d "$base/releases/app.XXXXXXXX")
 chmod 755 "$release"
+runtime="outlook_web static templates plugins scripts/outlook-plus.service scripts/outlook-plus.openrc requirements.txt web_outlook_app.py outlook_mail_reader.py .build-info LICENSE"
 if [ "$#" -gt 0 ]; then
   echo "$1" | grep -Eq '^[0-9a-f]{40}$' || die "无效 Git 提交"
   git -C "$release" init -q
-  git -C "$release" fetch -q --depth=1 https://github.com/zwgwl258/outlookEmailPlus.git "$1"
-  git -C "$release" -c core.autocrlf=false checkout -q --detach "$1"
+  git -C "$release" remote add origin https://github.com/zwgwl258/outlookEmailPlus.git
+  git -C "$release" config remote.origin.promisor true
+  git -C "$release" config remote.origin.partialclonefilter blob:none
+  git -C "$release" fetch -q --depth=1 --no-tags --filter=blob:none origin "$1"
+  git -C "$release" -c core.autocrlf=false checkout -q "$1" -- $runtime
 else
-  git -C "$(dirname "$0")" archive -o "$release/source.tar" HEAD
+  git -C "$(dirname "$0")" archive -o "$release/source.tar" HEAD -- $runtime
   tar xf "$release/source.tar" -C "$release"
   unlink "$release/source.tar"
 fi
 cd "$release"
-if [ "$ID" != alpine ]; then
-  node_dir="$base/node-v22.24.0-linux-$cpu"
-  if [ ! -x "$node_dir/bin/node" ] || [ ! -x "$node_dir/bin/npm" ]; then
-    wget -O node.tar.xz "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-$cpu.tar.xz"
-    echo "$digest  node.tar.xz" | sha256sum -c -
-    tar -xJf node.tar.xz -C "$base"
-    unlink node.tar.xz
-  fi
-  node_bin="$node_dir/bin"
-else
-  node_bin=/usr/bin
-fi
-ln -s "$node_bin" .node-bin
-# 不以 root 身份执行第三方依赖和前端构建脚本。
+test -s templates/index.html && test -s templates/login.html && test -s static/js/main.js || die "缺少经典前端文件"
 mkdir venv build-home
-chown -R "$service:$service" venv build-home ant-design-pro
+chown -R "$service:$service" venv build-home
 if [ "$ID" = alpine ]; then
   su -s /bin/sh "$service" -c 'HOME="$PWD/build-home" python3 -m virtualenv venv'
 else
@@ -82,16 +72,9 @@ else
 fi
 su -s /bin/sh "$service" -c '
   set -eu
-  export HOME="$PWD/build-home" HUSKY=0 CI=true PATH="$PWD/.node-bin:$PATH"
-  node --version
-  npm --version
-  node -e "process.exit(parseInt(process.versions.node, 10) < 22 ? 1 : 0)" || { echo "需要 Node 22+"; exit 1; }
-  venv/bin/python -m pip install --upgrade pip
-  venv/bin/python -m pip install -r requirements.txt
-  cd ant-design-pro
-  npm install --no-audit --no-fund --include=dev
-  NODE_ENV=production npm run build
-  test -s dist/index.html
+  export HOME="$PWD/build-home" PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+  venv/bin/python -m pip install --no-compile --only-binary=:all: --upgrade pip
+  venv/bin/python -m pip install --no-compile --only-binary=:all: -r requirements.txt
 '
 if [ ! -f "$base/.env" ]; then
   [ ! -d "$base/data" ] || die "检测到数据但缺少 .env，请恢复原密钥"
