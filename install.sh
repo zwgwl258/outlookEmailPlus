@@ -21,7 +21,8 @@ py=python3
 case "$ID" in
   ubuntu|debian)
     apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates wget tar python3 python3-venv ;;
+    echo "若系统正在自动更新，将等待 dpkg 锁释放（最多 10 分钟）"
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y git ca-certificates wget tar python3 python3-venv ;;
   rocky|almalinux|centos|rhel|fedora|alinux|tencentos|amzn)
     pm=dnf; command -v dnf >/dev/null || pm=yum
     "$pm" install -y git ca-certificates wget tar python3 python3-pip shadow-utils
