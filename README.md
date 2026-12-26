@@ -1,3 +1,18 @@
+## 本分支一键部署（Git + Docker）
+
+在全新 Ubuntu 24.04 服务器的 root Bash 中复制整行执行。需要能访问 GitHub、Docker 镜像仓库及 npm、PyPI。已有 Docker 时请先确保服务运行并安装支持 --wait 的 Compose v2。下方为固定版本，非上游镜像。
+
+```bash
+(set -e; command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; }; d=$(mktemp -d); cd "$d"; git init -q; git fetch -q --depth=1 https://github.com/zwgwl258/outlookEmailPlus.git da1d303e1d28a5d875177538a24e1a9d3673d949; git -c core.autocrlf=false checkout -q --detach FETCH_HEAD; echo 'c6a7fb52d384e6e01fdea7b6504ce079ce85231474eb7ea8dd78510048599e8d  install.sh' | sha256sum -c - && bash install.sh)
+```
+
+- 默认仅监听服务器 127.0.0.1:5001。电脑运行 `ssh -N -L 5001:127.0.0.1:5001 用户名@服务器地址` 后打开 http://127.0.0.1:5001 。
+- 初始密码：服务器执行 `grep '^LOGIN_PASSWORD=' /opt/outlook-email-plus/.env`。改密后以后台密码为准。
+- 查看日志：`docker logs --tail 100 outlook-plus-app-1`。重复运行保留配置和数据。更新前停服备份整个 /opt/outlook-email-plus（含 .env），不要丢失密钥。
+- 二开：在干净的 Git 工作树中运行 `bash install.sh` 构建当前源码。不要混用下文原版镜像更新方式。
+
+基于 ZeroPointSix/outlookEmailPlus，以下保留上游说明。
+
 # Outlook Email Plus
 
 [English](./README.en.md) · [发布流程](./RELEASE.md)
