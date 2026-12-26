@@ -61,15 +61,17 @@ fi
 cd "$release"
 if [ "$ID" != alpine ]; then
   node_dir="$base/node-v22.24.0-linux-$cpu"
-  if [ ! -x "$node_dir/bin/node" ]; then
+  if [ ! -x "$node_dir/bin/node" ] || [ ! -x "$node_dir/bin/npm" ]; then
     wget -O node.tar.xz "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-$cpu.tar.xz"
     echo "$digest  node.tar.xz" | sha256sum -c -
     tar -xJf node.tar.xz -C "$base"
     unlink node.tar.xz
   fi
-  export PATH="$node_dir/bin:$PATH"
+  node_bin="$node_dir/bin"
+else
+  node_bin=/usr/bin
 fi
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)' || die "需要 Node 22+"
+ln -s "$node_bin" .node-bin
 # 不以 root 身份执行第三方依赖和前端构建脚本。
 mkdir venv build-home
 chown -R "$service:$service" venv build-home ant-design-pro
@@ -80,7 +82,10 @@ else
 fi
 su -s /bin/sh "$service" -c '
   set -eu
-  export HOME="$PWD/build-home" HUSKY=0 CI=true
+  export HOME="$PWD/build-home" HUSKY=0 CI=true PATH="$PWD/.node-bin:$PATH"
+  node --version
+  npm --version
+  node -e "process.exit(parseInt(process.versions.node, 10) < 22 ? 1 : 0)" || { echo "需要 Node 22+"; exit 1; }
   venv/bin/python -m pip install --upgrade pip
   venv/bin/python -m pip install -r requirements.txt
   cd ant-design-pro
