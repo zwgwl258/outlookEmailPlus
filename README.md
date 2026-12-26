@@ -1,15 +1,23 @@
-## 本分支一键部署（Git + Docker）
+## Linux 一键部署（Git + Docker）
 
-在全新 Ubuntu 24.04 服务器的 root Bash 中复制整行执行。需要能访问 GitHub、Docker 镜像仓库及 npm、PyPI。已有 Docker 时请先确保服务运行并安装支持 --wait 的 Compose v2。下方为固定版本，非上游镜像。
+在服务器 root 终端复制下方一行。需要 sh、curl 或 wget、sha256sum、CA 证书及外网。脚本校验后用 Git 拉取同一固定提交，构建本分支源码，不使用上游应用镜像。
 
-```bash
-(set -e; command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; }; d=$(mktemp -d); cd "$d"; git init -q; git fetch -q --depth=1 https://github.com/zwgwl258/outlookEmailPlus.git da1d303e1d28a5d875177538a24e1a9d3673d949; git -c core.autocrlf=false checkout -q --detach FETCH_HEAD; echo 'c6a7fb52d384e6e01fdea7b6504ce079ce85231474eb7ea8dd78510048599e8d  install.sh' | sha256sum -c - && bash install.sh)
+```sh
+(set -e; v=226b6449a258e9f7f7f9b03e929e05b7a280f785; u=https://raw.githubusercontent.com/zwgwl258/outlookEmailPlus/$v/install.sh; f=$(mktemp); trap 'unlink "$f"' EXIT; if command -v curl >/dev/null; then curl -fsSL --retry 3 "$u" -o "$f"; else wget -O "$f" "$u"; fi; echo "f5d56148290ad9036dbc6fc7393b0b7510ab0454f064b23463380f715e2eeefd  $f" | sha256sum -c - && sh "$f" "$v")
 ```
+
+支持 x86_64、aarch64。以下是安装分支，非逐版本实机认证：
+
+- Ubuntu / Debian：APT 安装 docker.io。
+- Rocky Linux / AlmaLinux / CentOS Stream / RHEL / Fedora：DNF 或 YUM，使用 Docker CE 仓库。需要仍受支持的发行版及可用的软件源。
+- 阿里云 Linux、TencentOS、Amazon Linux：依赖系统仓库提供 docker 包。
+- Alpine：需要 community 仓库和 OpenRC；其他上述系统默认使用 systemd。
+- 已装 Docker 时请先启动本地服务；不替换已有插件。缺少插件时下载并校验官方 Compose 和 Buildx。需能访问 GitHub、镜像仓库、npm 和 Python 依赖源。未在全部系统实机验证。
 
 - 默认仅监听服务器 127.0.0.1:5001。电脑运行 `ssh -N -L 5001:127.0.0.1:5001 用户名@服务器地址` 后打开 http://127.0.0.1:5001 。
 - 初始密码：服务器执行 `grep '^LOGIN_PASSWORD=' /opt/outlook-email-plus/.env`。改密后以后台密码为准。
 - 查看日志：`docker logs --tail 100 outlook-plus-app-1`。重复运行保留配置和数据。更新前停服备份整个 /opt/outlook-email-plus（含 .env），不要丢失密钥。
-- 二开：在干净的 Git 工作树中运行 `bash install.sh` 构建当前源码。不要混用下文原版镜像更新方式。
+- 二开：在干净的 Git 工作树中运行 `sh install.sh` 构建当前源码。不要混用下文原版镜像更新方式。
 
 基于 ZeroPointSix/outlookEmailPlus，以下保留上游说明。
 
